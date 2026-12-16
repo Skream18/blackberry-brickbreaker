@@ -2,7 +2,7 @@
 
 A replica of the classic **BlackBerry Brick Breaker** for Android, with all 34 original level layouts, and a new way to play: **steer the paddle by moving your hand in front of the camera.**
 
-## [⬇ Download the APK](BrickBreaker.apk?raw=true)
+## [⬇ Download the APK](https://raw.githubusercontent.com/Skream18/blackberry-brickbreaker/main/BrickBreaker.apk)
 
 Android only for now. Needs Android 7.0 or newer. About 45 MB.
 
