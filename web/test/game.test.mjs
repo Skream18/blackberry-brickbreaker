@@ -116,6 +116,35 @@ test('a computer player can finish every level', () => {
     }
 });
 
+test('the ball looks equally fast in every direction at any refresh rate', () => {
+    for (const hz of [60, 90, 120, 144, 165]) for (let deg = 0; deg < 360; deg += 15) {
+        const e = start('......1'), b = e.balls[0], a = deg * Math.PI / 180;
+        Object.assign(b, { x: 330, y: 350, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340 });
+        let [x, y] = e.ballAt(b);
+        for (let i = 0; i < hz / 2; i++) {
+            e.update(1 / hz);
+            const [nx, ny] = e.ballAt(b);
+            assert.ok(Math.abs(Math.hypot(nx - x, ny - y) * hz - 340) < 0.01, `${hz} Hz, ${deg} degrees`);
+            [x, y] = [nx, ny];
+        }
+    }
+});
+
+test('after 50 paddle hits the bricks come down one row every 4 seconds', () => {
+    const e = start('S.....1');
+    e.levelHits = 49;
+    idle(e, 10);
+    assert.equal(e.wallDrop, 0);
+    e.levelHits = 50;
+    idle(e, 5.5);
+    assert.ok(Math.abs(e.wallDrop - 42) < 0.01);
+    idle(e, 4);
+    assert.ok(Math.abs(e.wallDrop - 84) < 0.01);
+    e.apply('SLOW');
+    idle(e, 19);
+    assert.ok(Math.abs(e.wallDrop - 84) < 0.01);
+});
+
 test('hand mapping', () => {
     const m = new HandMapper();
     assert.equal(m.toPaddle(0.2), 0);

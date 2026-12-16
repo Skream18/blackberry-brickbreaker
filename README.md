@@ -29,7 +29,7 @@ For phones. Needs Android 7.0 or newer. About 45 MB.
 - Metal bricks that only the Gun can break
 - All 10 power-ups
 - The same points: 10 per ball hit, 5 per laser beam, 50 per gun hit and 50 per capsule
-- A brick wall that starts coming down if you take too long
+- Bricks that start coming down after 50 paddle hits, one row every 4 seconds
 - Endless play: after level 34 the levels start again with a faster ball
 
 ## What's new

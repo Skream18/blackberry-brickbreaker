@@ -7,14 +7,15 @@ export const ROWS = 11, COLS = 7, STEEL = 9;
 export const LEFT = 27, RIGHT = 635, TOP = 26, BOTTOM = 674, FIELD = RIGHT - LEFT;
 export const CELL_X = 32, CELL_Y = 29, PITCH_X = 87, PITCH_Y = 42, BRICK_W = 79, BRICK_H = 36;
 export const BALL_R = 8.5, PADDLE_TOP = 641, PADDLE_W = 133;
-export const MAX_SCORE = 999999990, BEAMS_PER_STAGE = 4, DESCEND_AFTER = 50;
+export const MAX_SCORE = 999999990, BEAMS_PER_STAGE = 4, DESCEND_AFTER = 50, DESCEND_EVERY = 4;
 export const SLOW_BALL = 340, FAST_BALL = 500, CAPSULE_SLOW_BALL = 250;
 
 const CAPSULE_POINTS = 50, GUN_POINTS = 50, BALL_POINTS = 10, LASER_POINTS = 5, BOMB_POINTS = 5;
 const STEP = 1 / 240, BEAM_SIDE = 34;
 const CAPSULE_SPEED = 130, SHOT_SPEED = 700, LASER_PAUSE = 0.25;
-const SLOW_SECONDS = 20, DROP_PER_HIT = 7, DROP_SPEED = 40, WALL_CLEARANCE = 75;
-const MAX_AIM = 1.05, DEFAULT_AIM = 0.18, TRAPPED_AFTER = 6, SEALED_HELP_EVERY = 10;
+const SLOW_SECONDS = 20, DROP_SPEED = 40, WALL_CLEARANCE = 75;
+const MAX_AIM = 1.05, DEFAULT_AIM = 0.18, TRAPPED_AFTER = 4, SEALED_HELP_EVERY = 10;
+const NUDGE = 0.12, BALL_CHANGE = 400, MIN_RISE = 0.2;
 const HAND_SLACK = 0.012, FINGER_SLACK = 0.002, HAND_GAIN = 2.5, FINGER_GAIN = 1.5;
 const FULL_SAVE = 10 + ROWS * COLS;
 
@@ -137,6 +138,7 @@ export class GameEngine {
         this.sealedFor = this.wallDrop = this.wallGoal = 0;
         this.levelSeconds = 0;
         this.levelHits = 0;
+        this.dropWait = 0;
         this.serve();
     }
 
@@ -307,9 +309,10 @@ export class GameEngine {
         const speed = this.ballSpeed();
         for (const b of this.balls)
             if (b.speed !== speed) {
-                b.vx *= speed / b.speed;
-                b.vy *= speed / b.speed;
-                b.speed = speed;
+                const next = b.speed + clamp(speed - b.speed, -BALL_CHANGE * STEP, BALL_CHANGE * STEP);   // no sudden jumps
+                b.vx *= next / b.speed;
+                b.vy *= next / b.speed;
+                b.speed = next;
             }
         this.moveWall();
         this.moveShots();
@@ -371,19 +374,21 @@ export class GameEngine {
     }
 
     moveWall() {
-        if (this.slowLeft > 0 || this.wallDrop >= this.wallGoal) return;   // Slow also pauses the descent
-        this.wallDrop = Math.min(this.wallGoal, this.wallDrop + DROP_SPEED * STEP);
+        if (this.slowLeft > 0) return;                          // Slow also pauses the descent
+        const from = this.run === 2 ? DESCEND_AFTER / 2 : DESCEND_AFTER;   // second run: the bricks come down early
+        if (this.levelHits >= from && (this.dropWait += STEP) >= DESCEND_EVERY) {
+            this.dropWait = 0;
+            let lowest = 0;
+            this.cells.forEach((row, r) => { if (row.some(v => v !== 0)) lowest = r; });
+            const room = PADDLE_TOP - WALL_CLEARANCE - (CELL_Y + lowest * PITCH_Y + this.level.yOffset + BRICK_H);
+            this.wallGoal = Math.max(this.wallDrop, Math.min(this.wallGoal + PITCH_Y, room));
+        }
+        if (this.wallDrop < this.wallGoal) this.wallDrop = Math.min(this.wallGoal, this.wallDrop + DROP_SPEED * STEP);
     }
 
     paddleHit() {
         this.levelHits++;
         this.cycleHits++;
-        const from = this.run === 2 ? DESCEND_AFTER / 2 : DESCEND_AFTER;   // second run: the bricks come down early
-        if (this.levelHits < from || this.slowLeft > 0) return;
-        let lowest = 0;
-        this.cells.forEach((row, r) => { if (row.some(v => v !== 0)) lowest = r; });
-        const room = PADDLE_TOP - WALL_CLEARANCE - (CELL_Y + lowest * PITCH_Y + this.level.yOffset + BRICK_H);
-        this.wallGoal = Math.max(this.wallDrop, Math.min(this.wallGoal + DROP_PER_HIT, room));
     }
 
     redBricksLeft() {
@@ -457,19 +462,23 @@ export class GameEngine {
         }
         if (bounced) this.sound(BOUNCE);
         if (this.hitBricks(b)) bounced = true;
-        if (bounced) {
-            if (b.sinceProgress > TRAPPED_AFTER) {
-                rotate(b, (this.random() - 0.5) * 0.9);
-                b.sinceProgress = 0;
-            }
-            // an almost horizontal ball would take forever to come back
-            const min = b.speed * 0.15;
-            if (Math.abs(b.vy) < min) {
-                b.vy = b.vy < 0 ? -min : min;
-                b.vx = Math.sign(b.vx) * Math.sqrt(b.speed * b.speed - min * min);
-            }
+        if (bounced && b.sinceProgress > TRAPPED_AFTER) {
+            rotate(b, (this.random() - 0.5) * 2 * NUDGE);
+            b.sinceProgress = 0;
         }
     }
+
+    /**
+     * Time that has passed but is not yet a full step. Pictures are drawn this far ahead; otherwise things
+     * would move 1, 2 or 3 steps per picture and look faster and slower in turn.
+     */
+    ahead() { return this.state === PLAYING ? this.debt : 0; }
+    ballAt(b) {
+        if (b.stuck) return [b.x, b.y];
+        return [clamp(b.x + b.vx * this.ahead(), LEFT + BALL_R, RIGHT - BALL_R), Math.max(TOP + BALL_R, b.y + b.vy * this.ahead())];
+    }
+    capsuleY(k) { return k.y + CAPSULE_SPEED * this.ahead(); }
+    shotY(z) { return z.y - SHOT_SPEED * this.ahead(); }
 
     brickX(c) { return CELL_X + c * PITCH_X; }
     brickY(r) { return CELL_Y + r * PITCH_Y + this.level.yOffset + this.wallDrop; }
@@ -618,4 +627,9 @@ function rotate(b, a) {
     const c = Math.cos(a), s = Math.sin(a), x = b.vx * c - b.vy * s;
     b.vy = b.vx * s + b.vy * c;
     b.vx = x;
+    const min = b.speed * MIN_RISE;                             // walls and bricks only mirror a ball, so it stays steep enough
+    if (Math.abs(b.vy) < min) {
+        b.vy = b.vy < 0 ? -min : min;
+        b.vx = Math.sign(b.vx) * Math.sqrt(b.speed * b.speed - min * min);
+    }
 }

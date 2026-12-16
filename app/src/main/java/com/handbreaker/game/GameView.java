@@ -12,6 +12,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.View;
 import java.util.ArrayList;
@@ -382,8 +383,8 @@ final class GameView extends View {
     // ------------------------------------------------------------------ frame loop
 
     private void advance() {
-        long nanos = System.nanoTime(), now = SystemClock.uptimeMillis();
-        double passed = lastNanos == 0 ? 0 : Math.min(1, (nanos - lastNanos) / 1e9);   // at most 1 s, so time in the background is not counted
+        long nanos = frameNanos != 0 ? frameNanos : System.nanoTime(), now = SystemClock.uptimeMillis();
+        double passed = lastNanos == 0 ? 0 : Math.max(0, Math.min(1, (nanos - lastNanos) / 1e9));   // at most 1 s, so time in the background is not counted
         float dt = (float) Math.min(0.05, passed);
         lastNanos = nanos;
         if (fingerDown && dragged) lastSlide = now;
@@ -450,6 +451,13 @@ final class GameView extends View {
         return Math.min(getWidth() / FIELD_W, room / FIELD_H);
     }
 
+    /** The moment the screen shows the next picture. Steadier than asking the clock while drawing. */
+    private long frameNanos;
+    private final Choreographer.FrameCallback nextFrame = nanos -> {
+        frameNanos = nanos;
+        invalidate();
+    };
+
     @Override protected void onDraw(Canvas c) {
         advance();
         buttons.clear();
@@ -458,7 +466,7 @@ final class GameView extends View {
         else if (screen == Screen.OPTIONS) drawOptions(c);
         else if (screen == Screen.SCORES) drawScores(c);
         else drawPlay(c);
-        postInvalidateOnAnimation();
+        Choreographer.getInstance().postFrameCallback(nextFrame);
     }
 
     // ------------------------------------------------------------------ screens
@@ -856,8 +864,10 @@ final class GameView extends View {
     private void drawGame(Canvas c, GameEngine e) {
         p.setAlpha(255);
         drawWall(c, e.level, e.cells, e.wallDrop);
-        for (GameEngine.Shot z : e.shots)
-            if (z.gun) rect(c, z.x - 4, z.y - 8, z.x + 4, z.y + 8, INK); else rect(c, z.x - 2, z.y - 14, z.x + 2, z.y + 14, 0xFFFF2020);
+        for (GameEngine.Shot z : e.shots) {
+            float y = e.drawY(z);
+            if (z.gun) rect(c, z.x - 4, y - 8, z.x + 4, y + 8, INK); else rect(c, z.x - 2, y - 14, z.x + 2, y + 14, 0xFFFF2020);
+        }
         for (GameEngine.Blast z : e.blasts) {
             p.setColor(0xFFFF9800);
             p.setAlpha((int) (230 * (1 - z.age / 0.36f)));
@@ -865,14 +875,15 @@ final class GameView extends View {
             p.setAlpha(255);
         }
         for (GameEngine.Capsule k : e.capsules) {
-            box.set(k.x - 34, k.y - 13, k.x + 34, k.y + 13);
+            float y = e.drawY(k);
+            box.set(k.x - 34, y - 13, k.x + 34, y + 13);
             p.setColor(k.power.color);
             c.drawRoundRect(box, 13, 13, p);
             p.setColor(Color.WHITE);
             p.setTextSize(17);
             p.setTypeface(heavy);
             p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(k.power.label, k.x, k.y + 6, p);
+            c.drawText(k.power.label, k.x, y + 6, p);
         }
         p.setColor(Color.BLACK);
         c.save();
@@ -893,8 +904,9 @@ final class GameView extends View {
             c.drawLine(b.x + dx * 11, b.y + dy * 11, b.x + dx * 62, b.y + dy * 62, p);   // the aim line from the pictures
         }
         for (GameEngine.Ball b : e.balls) {
-            if (e.bomb) { p.setColor(0xFFFF6D00); c.drawCircle(b.x, b.y, 13, p); }
-            drawBall(c, b.x, b.y);
+            float x = e.drawX(b), y = e.drawY(b);
+            if (e.bomb) { p.setColor(0xFFFF6D00); c.drawCircle(x, y, 13, p); }
+            drawBall(c, x, y);
         }
     }
 

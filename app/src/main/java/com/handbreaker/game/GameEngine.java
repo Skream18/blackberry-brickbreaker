@@ -21,17 +21,25 @@ public final class GameEngine {
     /** A volley is two beams, one from each side of the paddle. Two volleys take one stage, so a stage pays 20. */
     public static final int BEAMS_PER_STAGE = 4;
     private static final float BEAM_SIDE = 34;
-    /** Paddle hits on a level before the wall starts to descend (8300 manual). */
+    /** Paddle hits on a level before the wall starts to descend (8100 manual). */
     public static final int DESCEND_AFTER = 50;
+    /** From then on it comes down one row each time this many seconds pass. The manual says "every few seconds". */
+    public static final float DESCEND_EVERY = 4;
 
     private static final float STEP = 1f / 240;
     // our choice: actual speeds, timings and distances
     public static final float SLOW_BALL = 340, FAST_BALL = 500, CAPSULE_SLOW_BALL = 250;
     private static final float CAPSULE_SPEED = 130, SHOT_SPEED = 700, LASER_PAUSE = 0.25f;
-    private static final float SLOW_SECONDS = 20, DROP_PER_HIT = 7, DROP_SPEED = 40, WALL_CLEARANCE = 75;
+    private static final float SLOW_SECONDS = 20, DROP_SPEED = 40, WALL_CLEARANCE = 75;
     private static final float MAX_AIM = 1.05f, DEFAULT_AIM = 0.18f;
     /** Seconds without touching a red brick or the paddle before a looping ball gets deflected. */
-    private static final float TRAPPED_AFTER = 6;
+    private static final float TRAPPED_AFTER = 4;
+    /** Largest nudge for such a ball, in radians: about 7 degrees, so the bounce still looks like a bounce. */
+    private static final float NUDGE = 0.12f;
+    /** Balls speed up and slow down at this rate instead of jumping to a new speed. */
+    private static final float BALL_CHANGE = 400;
+    /** A ball never flies flatter than this share of its speed, or it would take forever to come back. */
+    private static final float MIN_RISE = 0.2f;
     private static final float SEALED_HELP_EVERY = 10;
 
     public enum State { READY, PLAYING, LEVEL_CLEAR, GAME_OVER }
@@ -108,6 +116,7 @@ public final class GameEngine {
     public float wallDrop;
     private float wallGoal;
     private int levelHits, cycleHits;
+    private float dropWait;
     /** Fastest paddle movement; the "paddle acceleration" option. */
     public float paddleSpeed = 2600;
 
@@ -145,6 +154,7 @@ public final class GameEngine {
         sealedFor = wallDrop = wallGoal = 0;
         levelSeconds = 0;
         levelHits = 0;
+        dropWait = 0;
         serve();
     }
 
@@ -348,9 +358,10 @@ public final class GameEngine {
         float speed = ballSpeed();
         for (Ball b : balls)
             if (b.speed != speed) {
-                b.vx *= speed / b.speed;
-                b.vy *= speed / b.speed;
-                b.speed = speed;
+                float next = b.speed + Math.max(-BALL_CHANGE * STEP, Math.min(BALL_CHANGE * STEP, speed - b.speed));
+                b.vx *= next / b.speed;
+                b.vy *= next / b.speed;
+                b.speed = next;
             }
         moveWall();
         moveShots();
@@ -420,19 +431,21 @@ public final class GameEngine {
     }
 
     private void moveWall() {
-        if (slowLeft > 0 || wallDrop >= wallGoal) return;       // Slow also pauses the descent
-        wallDrop = Math.min(wallGoal, wallDrop + DROP_SPEED * STEP);
+        if (slowLeft > 0) return;                               // Slow also pauses the descent
+        int from = run == 2 ? DESCEND_AFTER / 2 : DESCEND_AFTER; // second run: the bricks come down early
+        if (levelHits >= from && (dropWait += STEP) >= DESCEND_EVERY) {
+            dropWait = 0;
+            int lowest = 0;
+            for (int r = 0; r < Level.ROWS; r++) for (int v : cells[r]) if (v != 0) lowest = r;
+            float room = PADDLE_TOP - WALL_CLEARANCE - (CELL_Y + lowest * PITCH_Y + level.yOffset + BRICK_H);
+            wallGoal = Math.max(wallDrop, Math.min(wallGoal + PITCH_Y, room));
+        }
+        if (wallDrop < wallGoal) wallDrop = Math.min(wallGoal, wallDrop + DROP_SPEED * STEP);
     }
 
     private void paddleHit() {
         levelHits++;
         cycleHits++;
-        int from = run == 2 ? DESCEND_AFTER / 2 : DESCEND_AFTER; // second run: the bricks come down early
-        if (levelHits < from || slowLeft > 0) return;
-        int lowest = 0;
-        for (int r = 0; r < Level.ROWS; r++) for (int v : cells[r]) if (v != 0) lowest = r;
-        float room = PADDLE_TOP - WALL_CLEARANCE - (CELL_Y + lowest * PITCH_Y + level.yOffset + BRICK_H);
-        wallGoal = Math.max(wallDrop, Math.min(wallGoal + DROP_PER_HIT, room));
     }
 
     public int redBricksLeft() {
@@ -519,17 +532,9 @@ public final class GameEngine {
         }
         if (bounced) sound(Sound.BOUNCE);
         bounced |= hitBricks(b);
-        if (bounced) {
-            if (b.sinceProgress > TRAPPED_AFTER) {
-                rotate(b, (random.nextFloat() - 0.5f) * 0.9f);
-                b.sinceProgress = 0;
-            }
-            // an almost horizontal ball would take forever to come back
-            float min = b.speed * 0.15f;
-            if (Math.abs(b.vy) < min) {
-                b.vy = b.vy < 0 ? -min : min;
-                b.vx = Math.signum(b.vx) * (float) Math.sqrt(b.speed * b.speed - min * min);
-            }
+        if (bounced && b.sinceProgress > TRAPPED_AFTER) {
+            rotate(b, (random.nextFloat() - 0.5f) * 2 * NUDGE);
+            b.sinceProgress = 0;
         }
     }
 
@@ -537,7 +542,22 @@ public final class GameEngine {
         float c = (float) Math.cos(a), s = (float) Math.sin(a), x = b.vx * c - b.vy * s;
         b.vy = b.vx * s + b.vy * c;
         b.vx = x;
+        float min = b.speed * MIN_RISE;                         // walls and bricks only mirror a ball, so it stays steep enough
+        if (Math.abs(b.vy) < min) {
+            b.vy = b.vy < 0 ? -min : min;
+            b.vx = Math.signum(b.vx) * (float) Math.sqrt(b.speed * b.speed - min * min);
+        }
     }
+
+    /**
+     * Time that has passed but is not yet a full step. Pictures are drawn this far ahead; otherwise things
+     * would move 1, 2 or 3 steps per picture and look faster and slower in turn.
+     */
+    public float ahead() { return state == State.PLAYING ? debt : 0; }
+    public float drawX(Ball b) { return b.stuck ? b.x : Math.max(LEFT + BALL_R, Math.min(RIGHT - BALL_R, b.x + b.vx * ahead())); }
+    public float drawY(Ball b) { return b.stuck ? b.y : Math.max(TOP + BALL_R, b.y + b.vy * ahead()); }
+    public float drawY(Capsule k) { return k.y + CAPSULE_SPEED * ahead(); }
+    public float drawY(Shot z) { return z.y - SHOT_SPEED * ahead(); }
 
     public float brickX(int c) { return CELL_X + c * PITCH_X; }
     public float brickY(int r) { return CELL_Y + r * PITCH_Y + level.yOffset + wallDrop; }

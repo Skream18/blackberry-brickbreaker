@@ -419,15 +419,64 @@ public class GameTest {
 
     @Test public void speedPhasesAndDescendingWall() {
         assertEquals(GameEngine.SLOW_BALL, rally(1, 49).balls.get(0).speed, 0);
-        assertEquals(0, rally(1, 49).wallDrop, 0);
-        assertEquals(GameEngine.FAST_BALL, rally(1, 60).balls.get(0).speed, 0);
-        assertTrue(rally(1, 60).wallDrop > 0);
-        assertEquals(GameEngine.SLOW_BALL, rally(1, 101).balls.get(0).speed, 0);
+        assertEquals(GameEngine.FAST_BALL, rally(1, 70).balls.get(0).speed, 0);
+        assertEquals(GameEngine.SLOW_BALL, rally(1, 115).balls.get(0).speed, 0);
         assertEquals(GameEngine.SLOW_BALL * 1.35f, rally(2, 1).balls.get(0).speed, .1f);
-        assertTrue("early on run 2", rally(2, 40).wallDrop > 0);
         for (int n = 1; n < 10; n++) assertTrue("run " + (n + 1) + " is faster", rally(n + 1, 1).balls.get(0).speed > rally(n, 1).balls.get(0).speed);
-        GameEngine e = rally(1, 900);
+    }
+
+    /** At any refresh rate and in any direction the ball on screen covers the same distance per second. */
+    @Test public void ballLooksEquallyFastInEveryDirection() {
+        for (int hz : new int[]{60, 90, 120, 144, 165})
+            for (int degrees = 0; degrees < 360; degrees += 15) {
+                GameEngine e = new GameEngine(new Random(1));
+                e.newGame(one("......1", new int[0][]));
+                e.action();
+                GameEngine.Ball b = e.balls.get(0);
+                double a = Math.toRadians(degrees);
+                b.x = 330; b.y = 350; b.vx = (float) Math.cos(a) * 340; b.vy = (float) Math.sin(a) * 340;
+                float x = e.drawX(b), y = e.drawY(b);
+                for (int i = 0; i < hz / 2; i++) {
+                    e.update(1f / hz);
+                    float nx = e.drawX(b), ny = e.drawY(b);
+                    assertEquals(hz + " Hz, " + degrees + " degrees", 340, Math.hypot(nx - x, ny - y) * hz, 2);
+                    x = nx;
+                    y = ny;
+                }
+            }
+    }
+
+    @Test public void wallsMirrorTheBallExactly() {
+        GameEngine e = new GameEngine(new Random(1));
+        e.newGame(one("......1", new int[0][]));
+        GameEngine.Ball b = shoot(e, 600, 400, 300, -160);
+        for (int i = 0; i < 30; i++) e.update(0.02f);
+        assertEquals(-300, b.vx, .01);
+        assertEquals(-160, b.vy, .01);
+        assertEquals(340, b.speed, .01);
+    }
+
+    @Test public void bricksComeDownOneRowEveryFourSecondsAfterFiftyPaddleHits() {
+        GameEngine e = rally(1, 49);
+        idle(e, 20);
+        assertEquals("49 hits: nothing yet", 0, e.wallDrop, 0);
+        e = rally(1, 50);
+        idle(e, 3);
+        assertEquals("not at once", 0, e.wallDrop, 0);
+        idle(e, 2.5f);
+        assertEquals("one row", 42, e.wallDrop, .01);
+        idle(e, 4);
+        assertEquals("without touching the paddle again", 84, e.wallDrop, .01);
+        e.apply(GameEngine.Power.SLOW);
+        idle(e, 19);
+        assertEquals("Slow holds them", 84, e.wallDrop, .01);
+        idle(e, 6);
+        assertTrue("then they go on", e.wallDrop > 100);
+        idle(e, 120);
         assertTrue("never reaches the paddle", e.brickY(0) + GameEngine.BRICK_H <= GameEngine.PADDLE_TOP - 74);
+        e = rally(2, 25);
+        idle(e, 5.5f);
+        assertEquals("25 hits are enough on the second run", 42, e.wallDrop, .01);
     }
 
     @Test public void losingEveryLifeEndsTheGame() {

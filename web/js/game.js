@@ -490,18 +490,19 @@ export class Game {
     drawGame(e) {
         const c = this.c, pen = this.pen;
         this.drawWall(c, e.level, e.cells, e.wallDrop);
-        for (const z of e.shots) if (z.gun) pen.rect(z.x - 4, z.y - 8, 8, 16, INK); else pen.rect(z.x - 2, z.y - 14, 4, 28, '#ff2020');
+        for (const z of e.shots) if (z.gun) pen.rect(z.x - 4, e.shotY(z) - 8, 8, 16, INK); else pen.rect(z.x - 2, e.shotY(z) - 14, 4, 28, '#ff2020');
         for (const z of e.blasts) {
             c.globalAlpha = Math.max(0, .9 * (1 - z.age / 0.36));
             pen.circle(z.x, z.y, 40 + z.age * 300, '#ff9800');
             c.globalAlpha = 1;
         }
         for (const k of e.capsules) {
+            const y = e.capsuleY(k);
             c.fillStyle = POWERS[k.power].color;
             c.beginPath();
-            c.roundRect(k.x - 34, k.y - 13, 68, 26, 13);
+            c.roundRect(k.x - 34, y - 13, 68, 26, 13);
             c.fill();
-            pen.text(k.power, k.x, k.y + 6, 17, WHITE, HEAVY, 'center', 62);
+            pen.text(k.power, k.x, y + 6, 17, WHITE, HEAVY, 'center', 62);
         }
         c.save();
         c.beginPath();
@@ -519,8 +520,9 @@ export class Game {
             this.line('#35507a', 2.5, b.x + dx * 11, b.y + dy * 11, b.x + dx * 62, b.y + dy * 62);
         }
         for (const b of e.balls) {
-            if (e.bomb) pen.circle(b.x, b.y, 13, '#ff6d00');
-            c.drawImage(this.images.ball, b.x - 9.5, b.y - 9.5, 19, 19);
+            const [x, y] = e.ballAt(b);
+            if (e.bomb) pen.circle(x, y, 13, '#ff6d00');
+            c.drawImage(this.images.ball, x - 9.5, y - 9.5, 19, 19);
         }
     }
 
