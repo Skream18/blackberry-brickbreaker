@@ -2,9 +2,9 @@
 
 A replica of the classic **BlackBerry Brick Breaker** for Android and your web browser, with all 34 original level layouts, and a new way to play: **steer the paddle by moving your hand in front of the camera.**
 
-## Laptop version
+## [▶ Play in your browser](https://blackberry-brickbreaker-web.vercel.app/)
 
-Runs in your browser, see [Build it yourself](#build-it-yourself) for how to start it. Play with the mouse, the arrow keys or your hand in front of the webcam.
+For laptops and PCs. Play with the mouse, the arrow keys or your hand in front of the webcam.
 
 ## [⬇ Download the APK](https://raw.githubusercontent.com/Skream18/blackberry-brickbreaker/main/BrickBreaker.apk)
 
