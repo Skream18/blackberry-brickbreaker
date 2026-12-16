@@ -1,10 +1,14 @@
 # Hand Brick Breaker
 
-A replica of the classic **BlackBerry Brick Breaker** for Android, with all 34 original level layouts, and a new way to play: **steer the paddle by moving your hand in front of the camera.**
+A replica of the classic **BlackBerry Brick Breaker** for Android and your web browser, with all 34 original level layouts, and a new way to play: **steer the paddle by moving your hand in front of the camera.**
+
+## Laptop version
+
+Runs in your browser, see [Build it yourself](#build-it-yourself) for how to start it. Play with the mouse, the arrow keys or your hand in front of the webcam.
 
 ## [⬇ Download the APK](https://raw.githubusercontent.com/Skream18/blackberry-brickbreaker/main/BrickBreaker.apk)
 
-Android only for now. Needs Android 7.0 or newer. About 45 MB.
+For phones. Needs Android 7.0 or newer. About 45 MB.
 
 ## Screenshots
 
@@ -12,7 +16,7 @@ Android only for now. Needs Android 7.0 or newer. About 45 MB.
 |---|---|---|---|
 | ![Main page](docs/menu.png) | ![Level 11](docs/level_11.png) | ![Level 16](docs/level_16.png) | ![Level 26](docs/level_26.png) |
 
-## Install
+## Install on Android
 
 1. Open the download link on your Android phone.
 2. Open the downloaded file. If Android asks, allow your browser to install apps.
@@ -31,7 +35,7 @@ Android only for now. Needs Android 7.0 or newer. About 45 MB.
 ## What's new
 
 - **Hand control:** move your hand to steer, pinch to launch the ball or fire
-- **Front or back camera:** flip between them at any time
+- **Front or back camera** on the phone: flip between them at any time
 - **Animated guide** that teaches the hand controls in two steps
 - **Touch control**, which is the default
 - **Continue** your main game where you left off, or start a new one
@@ -49,6 +53,8 @@ Android only for now. Needs Android 7.0 or newer. About 45 MB.
 | Launch the ball | Drag to aim and lift, or tap | Move to aim, then pinch |
 | Fire the Gun | Tap | Pinch |
 | Fire the Laser | Hold | Pinch and hold |
+
+On a laptop: move the mouse or use the arrow keys, click or press Space to launch and fire, P or Esc to pause, F for full screen.
 
 Hand control works best in good light, with your whole hand in view.
 
@@ -69,7 +75,7 @@ Hand control works best in good light, with your whole hand in view.
 
 ## Privacy
 
-Hand tracking runs entirely on your phone. The app has no internet permission, so camera pictures can't leave it, and it never saves them. The camera is only used when you choose hand control.
+Hand tracking runs entirely on your device. The app has no internet permission, so camera pictures can't leave it, and it never saves them. In the browser version the hand tracking also runs on your own computer, and no pictures are sent anywhere. The camera is only used when you choose hand control.
 
 ## Build it yourself
 
@@ -81,11 +87,14 @@ You need JDK 21 and the Android SDK (platform 37). Opening the folder in Android
 
 The APK ends up in `app/build/outputs/apk/debug/app-debug.apk`.
 
-The app is written in Java. Hand tracking uses [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) with CameraX.
+To try the browser version on your computer, install [Node.js](https://nodejs.org), run `node web/serve.mjs` and open http://localhost:8080.
+
+The Android app is written in Java and the browser version in JavaScript. Both use the same rules, so a change to one belongs in the other too. Hand tracking uses [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) with CameraX.
 
 | Folder | Contents |
 |---|---|
-| `app/` | The game and its tests |
+| `app/` | The Android game and its tests |
+| `web/` | The browser game and its tests |
 | `art/` | Source pictures |
 | `tools/` | Python scripts that made the levels, artwork and sounds |
 

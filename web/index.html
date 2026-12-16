@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand Brick Breaker</title>
+<meta name="description" content="The classic BlackBerry-style Brick Breaker in your browser. Play with the mouse, the keyboard or your hand.">
+<link rel="icon" href="assets/icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #22272d; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; }
+  #note { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font: 16px/1.5 Arial, sans-serif; text-align: center; padding: 24px; }
+  #note[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Brick Breaker game. Arrow keys move, Space launches and fires, P pauses."></canvas>
+<div id="note">Loading Brick Breaker</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
