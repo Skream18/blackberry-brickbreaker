@@ -147,7 +147,8 @@ export class Game {
         this.enter('PLAY');
     }
 
-    retry() { if (this.practice) this.practise(this.engine.level.number); else this.play(this.engine.levelNumber()); }
+    /** After game over the main game starts again from level 1 with no points; practice just repeats its level. */
+    retry() { if (this.practice) this.practise(this.engine.level.number); else this.play(1); }
 
     applyOptions() {
         this.tracker?.mapper.setSpeed(store.get('paddleSpeed', HIGH));
@@ -368,7 +369,10 @@ export class Game {
             this.lastState = e.state;
             this.stateSince = now;
             if (e.state === GAME_OVER) {
-                if (!this.practice) this.recordScore(e.score);
+                if (!this.practice) {
+                    this.recordScore(e.score);
+                    store.set('level', 1);                      // the main page offers level 1 again, not the level that was lost
+                }
                 this.saveGame();                                // nothing left to continue
             }
             if (e.state === LEVEL_CLEAR) {
@@ -808,7 +812,7 @@ export class Game {
 
         if (this.won) this.overlay('ALL 34 LEVELS DONE', `Score ${e.score}. The ball gets faster now.`, `Go to level ${n + 1}`, () => this.nextRun(), 'Menu');
         else if (e.state === GAME_OVER) this.overlay('GAME OVER', `Score ${e.score}. ${this.handMode ? 'Pinch or click' : 'Click or press Space'} to retry.`,
-            `Try level ${n} again`, () => this.retry(), this.practice ? 'Levels' : 'Menu');
+            this.practice ? `Try level ${e.level.number} again` : 'Start again from level 1', () => this.retry(), this.practice ? 'Levels' : 'Menu');
         else if (this.pausedByHand) this.overlay('HAND LOST', 'Show your hand to carry on.', 'Continue with the mouse', () => {
             this.handPlays = false;
             this.lastMouse = now;

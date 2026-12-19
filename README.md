@@ -4,7 +4,7 @@ A replica of the classic **BlackBerry Brick Breaker** for Android and your web b
 
 ## [▶ Play in your browser](https://blackberry-brickbreaker-web.vercel.app/)
 
-For laptops and PCs. Play with the mouse, the arrow keys or your hand in front of the webcam.
+For laptops and PCs. Play with the mouse, the arrow keys or your hand in front of the webcam. Works best in Chrome or Edge.
 
 ## [⬇ Download the APK](https://raw.githubusercontent.com/Skream18/blackberry-brickbreaker/main/BrickBreaker.apk)
 
@@ -21,6 +21,12 @@ For phones. Needs Android 7.0 or newer. About 45 MB.
 1. Open the download link on your Android phone.
 2. Open the downloaded file. If Android asks, allow your browser to install apps.
 3. Tap **Install**, then play.
+
+Chrome may warn that this type of file can be harmful, which is normal for apps that don't come from the Play Store. Choose **Download anyway**.
+
+## How a game works
+
+You start with 3 lives and play through the levels in order. **Continue** takes you back to where you left off. If you lose all 3 lives, the game is over: your score goes into the high scores, and a new game starts again from level 1 with 0 points. **Practice** lets you play any level on its own without touching your main game.
 
 ## Like the original
 
@@ -43,7 +49,7 @@ For phones. Needs Android 7.0 or newer. About 45 MB.
 - **Timer**, and your best time for every level
 - **Top 10 high scores**
 - **Sound effects**, which you can turn off
-- **Sharper artwork** and a main page that plays itself
+- A main page that plays itself
 
 ## Controls
 

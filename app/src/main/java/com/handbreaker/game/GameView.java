@@ -250,7 +250,8 @@ final class GameView extends View {
 
     private int savedLevel() { return Math.max(1, prefs.getInt("level", 1)); }
 
-    private void retry() { if (practice) practise(engine.level.number); else play(engine.levelNumber()); }
+    /** After game over the main game starts again from level 1 with no points; practice just repeats its level. */
+    private void retry() { if (practice) practise(engine.level.number); else play(1); }
 
     private void primaryAction() {
         if (screen != Screen.PLAY || paused) return;
@@ -403,7 +404,10 @@ final class GameView extends View {
             lastState = engine.state;
             stateSince = now;
             if (engine.state == GameEngine.State.GAME_OVER) {
-                if (!practice) recordScore(engine.score);
+                if (!practice) {
+                    recordScore(engine.score);
+                    prefs.edit().putInt("level", 1).apply();    // the main page offers level 1 again, not the level that was lost
+                }
                 saveGame();                                     // nothing left to continue
             }
             if (engine.state == GameEngine.State.LEVEL_CLEAR) recordTime();
@@ -844,7 +848,7 @@ final class GameView extends View {
         if (won) overlay(c, hud, s, "ALL 34 LEVELS DONE", "Score " + engine.score + ". The ball gets faster now.", "Go to level " + (engine.levelNumber() + 1),
                 this::nextRun, "Menu", this::quitToMenu);
         else if (engine.state == GameEngine.State.GAME_OVER)
-            overlay(c, hud, s, "GAME OVER", "Score " + engine.score + (handMode ? ". Pinch or tap to retry." : ". Tap to retry."), "Try level " + engine.levelNumber() + " again",
+            overlay(c, hud, s, "GAME OVER", "Score " + engine.score + (handMode ? ". Pinch or tap to retry." : ". Tap to retry."), practice ? "Try level " + engine.level.number + " again" : "Start again from level 1",
                     this::retry, practice ? "Levels" : "Menu", this::quitToMenu);
         else if (pausedByHand) overlay(c, hud, s, "HAND LOST", "Show your hand to carry on.", "Continue with touch", () -> {
             handPlays = false;
